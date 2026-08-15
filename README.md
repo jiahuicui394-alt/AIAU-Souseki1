@@ -1,4 +1,4 @@
-# SUUMATCH(SUUMAP mobile Ver)
+# SUUMATCH
 
 Online demo: <https://jiahuicui394-alt.github.io/ddd/>
 
