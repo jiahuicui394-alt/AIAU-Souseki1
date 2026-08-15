@@ -1,148 +1,120 @@
 # SUUMATCH
 
-> **SUUMATCH is the mobile-first version of SUUMAP**, designed to match international residents with homes that fit both their commute and lifestyle.
+> **Find a room worth falling for.**
 
-> **SUUMATCH は SUUMAP のモバイル版**です。通勤条件だけでなく、一人ひとりの暮らし方に合う住まいを提案します。
+## English Interactive View
 
-**Online Demo / オンラインデモ:** <https://jiahuicui394-alt.github.io/ddd/>
+The GitHub version uses expandable Room DNA profiles. Open each profile to see how the same homes receive different weights, rankings, and explanations.
+
+### 1. Set life boundaries
+
+| Input | Example | Role |
+|---|---:|---|
+| Ideal monthly budget | ¥110,000 | Soft preference |
+| Absolute budget ceiling | ¥130,000 | Only hard filter |
+| Target commute | 35 minutes | Soft preference |
+| Commute destination | Roppongi Hills | Door-to-door route calculation |
+| Preferred place | Shibuya | Lifestyle access calculation |
+
+### 2. Learn Room DNA
+
+| Interaction | What the user does | What the system learns |
+|---|---|---|
+| Priority ranking | Orders price, commute, room, quality, and lifestyle | Initial weight order |
+| 5-point test | Chooses between two lifestyle trade-offs | Pairwise weight adjustments |
+| Listing Swipe | Likes or dislikes a sample home and selects a reason | Behavioral weight calibration |
+
+### 3. Switch personas and compare the ranking
+
+<details open>
+<summary><strong>🚆 Commute Optimizer</strong> — open this profile</summary>
+
+| Price | Commute | Room | Quality | Lifestyle |
+|---:|---:|---:|---:|---:|
+| 18% | **35%** | 17% | 10% | 20% |
+
+| Rank | Listing | Match | Why |
+|---:|---|---:|---|
+| 1 | **Nakano · 1K · ¥118k** | **82%** | Best door-to-door commute: 29 minutes |
+| 2 | Koenji · 1R · ¥108k | 79% | Balanced commute and lifestyle access |
+| 3 | Nerima · 1K · ¥92k | 70% | Strong price, but a 44-minute commute |
+
+> **Best benefit:** Nakano's 29-minute commute matches this user's strongest priority.  
+> **Main compromise:** It costs ¥8,000 more than the ideal budget.
+
+</details>
+
+<details>
+<summary><strong>💴 Budget Maximizer</strong> — open this profile</summary>
+
+| Price | Commute | Room | Quality | Lifestyle |
+|---:|---:|---:|---:|---:|
+| **40%** | 18% | 18% | 12% | 12% |
+
+| Rank | Listing | Match | Why |
+|---:|---|---:|---|
+| 1 | **Nerima · 1K · ¥92k** | **79%** | Saves ¥18,000 against the ideal budget |
+| 2 | Koenji · 1R · ¥108k | 79% | Stays under the ideal budget |
+| 3 | Nakano · 1K · ¥118k | 74% | Better commute, but higher monthly cost |
+
+> **Best benefit:** Nerima offers the strongest monthly savings while keeping a 1K layout.  
+> **Main compromise:** Its 44-minute commute is 9 minutes longer than the target.
+
+</details>
+
+<details>
+<summary><strong>🌃 Urban Explorer</strong> — open this profile</summary>
+
+| Price | Commute | Room | Quality | Lifestyle |
+|---:|---:|---:|---:|---:|
+| 15% | 22% | 13% | 10% | **40%** |
+
+| Rank | Listing | Match | Why |
+|---:|---|---:|---|
+| 1 | **Koenji · 1R · ¥108k** | **83%** | Shibuya is only 18 minutes away |
+| 2 | Nakano · 1K · ¥118k | 82% | Strong commute and lifestyle balance |
+| 3 | Nerima · 1K · ¥92k | 67% | Lower price, but weaker lifestyle access |
+
+> **Best benefit:** Koenji best matches an urban lifestyle centered on Shibuya.  
+> **Main compromise:** The 1R layout does not fully separate the kitchen and living space.
+
+</details>
+
+The listings do not change. Room DNA changes the feature weights, which changes the global ranking.
 
 ---
 
-## 日本語
+## Product Logic Diagram
 
-### SUUMATCH とは
+~~~mermaid
+flowchart LR
+    U["User input<br/>Ideal budget · hard ceiling<br/>Target commute · destinations"]
+    D[("Supabase database<br/>Price · layout · age<br/>coordinates · station walk<br/>nearby amenities")]
+    T["Route engine<br/>Door-to-door time<br/>walking · rail · transfers"]
+    R["Room DNA<br/>Priority ranking<br/>5-point test · swipes"]
+    H{"Within the<br/>hard budget ceiling?"}
+    E["Utility engine<br/>Feature utility × personal weight"]
+    G["Personalized global ranking<br/>96% → 93% → 89%"]
+    A["AI match explanation<br/>Best benefit + main compromise"]
 
-SUUMATCH は、東京で部屋を探す留学生・外国人居住者のための、モバイルファーストな住まいマッチングサービスです。
+    U -->|"destination + target"| T
+    D -->|"listing coordinates"| T
+    U -->|"absolute ceiling"| H
+    D -->|"housing + lifestyle facts"| H
+    H -->|"No"| X["Exclude listing"]
+    H -->|"Yes"| E
+    T -->|"time · walking · transfers"| E
+    R -->|"personal weights"| E
+    E --> G
+    G --> A
+~~~
 
-一般的な物件検索のように「住みたい駅を最初から知っている」ことを前提にせず、正確な目的地、ドアツードアの通勤時間、家賃予算、そして HBTI（Housing Behavior Type Indicator）から、ユーザーに合う物件をランキングします。
+**Match Score = 100 × Σ (listing feature utility × personal feature weight)**
 
-**Find a room worth falling for.**
+- The absolute budget ceiling is the only hard filter.
+- Supabase provides listing facts and coordinates.
+- The route engine adds real travel metrics.
+- Room DNA supplies the user's personal weights.
+- The utility engine calculates the score; AI only explains verified results.
 
-### 主な機能
-
-- 建物・住所・駅・周辺 POI を含む正確な目的地検索
-- 自宅から駅、電車・乗換、到着駅から目的地までを含むドアツードア通勤計算
-- 理想予算によるマッチスコア調整
-- 上限予算を超える物件のハードフィルタリング
-- HBTI、優先順位、物件 Swipe、具体的な「好き／避けたい」条件による嗜好学習
-- 通勤条件を満たすすべての物件を対象にしたグローバルランキング
-- 日本語・英語・中国語の表示切り替え
-- スマートフォンで操作しやすいモバイルファースト UI
-
-### 検索とマッチングの流れ
-
-1. 正確な目的地、最大通勤時間、理想予算、上限予算を入力します。
-2. TravelTime と OpenStreetMap / Photon から、建物・住所・駅・POI の候補を取得します。
-3. 目的地から徒歩15分以内の到着駅を探し、実際の徒歩時間を計算します。
-4. TravelTime で鉄道時間と乗換回数を計算します。
-5. Supabase の物件を駅情報と結び付け、次の式でドアツードア時間を求めます。
-
-```text
-最終通勤時間 = 物件から駅までの徒歩 + 鉄道・乗換 + 到着駅から目的地までの徒歩
-```
-
-6. 通勤時間と上限予算を満たす物件だけを候補に残します。
-7. 理想予算と HBTI の嗜好プロファイルから Match Score を計算し、すべての候補物件を同じランキングで並べます。
-
-### デモデータについて
-
-- `stations`: 東京の駅名、路線、緯度・経度
-- `properties`: 家賃、管理費、間取り、面積、築年数、設備などを含む生成済み物件データ
-- `property_stations`: 物件と最寄り駅、徒歩時間の関係
-
-現在表示される物件は、すべて **MOCK / DEMO データ**です。実際に募集中の物件ではなく、契約や問い合わせには使用できません。駅データと物件データは別々に管理しているため、将来実データへ置き換えられます。
-
-### ローカル実行
-
-`.env.local.example` を `.env.local` にコピーし、次の値を設定します。
-
-```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_PUBLISHABLE_KEY=your-publishable-key
-
-TRAVELTIME_APP_ID=your-application-id
-TRAVELTIME_API_KEY=your-secret-key
-```
-
-```bash
-npm install
-npm run dev
-```
-
-ブラウザで <http://localhost:3000> を開きます。TravelTime の秘密鍵に `NEXT_PUBLIC_` を付けたり、`.env.local` を GitHub にコミットしたりしないでください。
-
----
-
-## English
-
-### What is SUUMATCH?
-
-SUUMATCH is a mobile-first housing matching experience for international students and residents looking for a home in Tokyo.
-
-Unlike conventional rental search platforms, it does not assume that newcomers already know which station they should live near. SUUMATCH combines an exact destination, real door-to-door commute time, rent budgets, and an HBTI (Housing Behavior Type Indicator) preference profile to rank homes according to each user's lifestyle.
-
-**Find a room worth falling for.**
-
-### Key features
-
-- Precise destination search for buildings, addresses, stations, and nearby POIs
-- Door-to-door commute calculation covering the home walk, rail journey, transfers, and destination walk
-- Match-score adjustment based on the user's ideal monthly budget
-- Hard exclusion of homes above the maximum monthly budget
-- Preference learning through HBTI, priority ordering, property swipes, and explicit reward/penalty choices
-- One global ranking containing every home that meets the commute and budget limits
-- Japanese, English, and Chinese interfaces
-- A mobile-first interface optimized for smartphone use
-
-### Search and matching flow
-
-1. Enter an exact destination, maximum commute time, ideal budget, and maximum budget.
-2. Retrieve building, address, station, and POI suggestions through TravelTime and OpenStreetMap / Photon.
-3. Find destination-side stations within a 15-minute walk and calculate the real walking time.
-4. Use TravelTime to calculate rail time and transfers.
-5. Match reachable station keys with Supabase listings and calculate the complete commute:
-
-```text
-Final commute = home-to-station walk + rail/transfers + arrival-station-to-destination walk
-```
-
-6. Keep only listings that satisfy both the commute limit and maximum budget.
-7. Calculate a personalized Match Score using the ideal budget and HBTI preference profile, then rank every eligible listing together.
-
-### Demo data
-
-- `stations`: Tokyo station names, railway lines, and coordinates
-- `properties`: generated listing data including rent, management fee, layout, size, building age, and amenities
-- `property_stations`: relationships between listings, nearby stations, and walking times
-
-All listings currently shown are clearly identified **MOCK / DEMO data**. They are not real available rental listings and must not be used for rental enquiries or contracts. Station data and listing data are stored separately so either dataset can be replaced later.
-
-### Local development
-
-Copy `.env.local.example` to `.env.local` and configure:
-
-```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_PUBLISHABLE_KEY=your-publishable-key
-
-TRAVELTIME_APP_ID=your-application-id
-TRAVELTIME_API_KEY=your-secret-key
-```
-
-```bash
-npm install
-npm run dev
-```
-
-Open <http://localhost:3000>. Never prefix the TravelTime secret with `NEXT_PUBLIC_`, and never commit `.env.local` to GitHub.
-
-### Architecture and deployment
-
-The public frontend is a static Next.js export hosted on GitHub Pages. TravelTime and Supabase requests are handled by a separate server-side deployment, keeping secret credentials out of the browser bundle and GitHub Pages artifact.
-
-### Data sources
-
-- Commute and walking times: TravelTime API
-- Station names, lines, and coordinates: HeartRails Express API
-- Place and POI suggestions: TravelTime and OpenStreetMap / Photon
-- Rental listings: generated MOCK / DEMO data
+> All listings and scores shown above are **Mock / Demo data**.
